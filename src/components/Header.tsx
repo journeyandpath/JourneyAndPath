@@ -30,7 +30,7 @@ const Header: React.FC = () => {
       initial={{ y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.5, ease: "easeOut" }}
-      className="relative flex items-center justify-between w-full px-4 md:ps-6 md:pe-1.5 py-2 md:py-1.5 bg-white rounded-xl z-[100]"
+      className="max-w-[1400px] mx-auto relative flex items-center justify-between w-full px-4 md:ps-6 md:pe-1.5 py-2 md:py-1.5 bg-white rounded-xl z-[100]"
     >
       <Link to="/" className="font-hermeneus text-black text-center text-lg md:text-[22px] font-normal hover:opacity-80 transition-opacity" style={{ background: 'linear-gradient(rgb(0, 107, 221) 0%, rgb(0, 107, 221) 50%, rgb(0, 85, 179) 100%) text; -webkit-text-fill-color: transparent;' }}>
         Journey & Path

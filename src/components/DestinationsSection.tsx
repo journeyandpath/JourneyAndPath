@@ -1,16 +1,20 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { MoveRight, ArrowUpRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { ModernButton } from './ui/ModernButton';
 import Autoplay from "embla-carousel-autoplay";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
-// Direct URLs used for consistency and reliability
-const singaporeImg = "https://images.unsplash.com/photo-1542114633831-6c3880908875?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTl8fHNpbmdhcG9yZXxlbnwwfHwwfHx8MA%3D%3D";
-const americaImg = "https://images.unsplash.com/photo-1485738422979-f5c462d49f74?q=80&w=1000&auto=format&fit=crop";
-const canadaImg = "https://images.unsplash.com/photo-1588733103629-b77afe0425ce?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8Y2FuYWRhfGVufDB8fDB8fHww";
-const malaysiaImg = "https://images.unsplash.com/photo-1506320775314-84c60bff00ff?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTZ8fG1hbGF5c2lhfGVufDB8fDB8fHww";
-const turkeyImg = "https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?q=80&w=1000&auto=format&fit=crop";
-const maldivesImg = "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?q=80&w=1000&auto=format&fit=crop";
+import { supabase } from '@/lib/supabase';
+
+interface Destination {
+  id: string;
+  name: string;
+  slug: string;
+  image: string;
+  price: number;
+  sort_order: number;
+}
 
 interface DestinationCardProps {
   image: string;
@@ -57,14 +61,53 @@ const DestinationCard: React.FC<DestinationCardProps> = ({
 };
 
 const DestinationsSection: React.FC = () => {
-  const destinations = [
-    { image: singaporeImg, title: 'Singapore', price: '15000', slug: 'singapore-tour' },
-    { image: americaImg, title: 'America', price: '88000', slug: 'america-tour' },
-    { image: canadaImg, title: 'Canada', price: '90000', slug: 'canada-tour' },
-    { image: malaysiaImg, title: 'Malaysia', price: '25000', slug: 'malaysia-tour' },
-    { image: turkeyImg, title: 'Turkey', price: '45000', slug: 'turkey-islamic-tour' },
-    { image: maldivesImg, title: 'Maldives', price: '60000', slug: 'maldives-tour' }
-  ];
+  const [destinations, setDestinations] = useState<Destination[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchDestinations() {
+      try {
+        const { data, error } = await supabase
+          .from('destinations')
+          .select('id, name, slug, image, price, sort_order')
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true });
+
+        if (error) {
+          console.error('Error fetching destinations:', error);
+          return;
+        }
+
+        setDestinations(data || []);
+      } catch (error) {
+        console.error('Error:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchDestinations();
+  }, []);
+
+  if (loading) {
+    return (
+      <section className="w-full bg-[#F5F5F5] px-4 md:px-16 py-[100px]">
+        <div className="max-w-[1400px] mx-auto text-center">
+          <p className="text-[#666]">Loading destinations...</p>
+        </div>
+      </section>
+    );
+  }
+
+  if (destinations.length === 0) {
+    return (
+      <section className="w-full bg-[#F5F5F5] px-4 md:px-16 py-[100px]">
+        <div className="max-w-[1400px] mx-auto text-center">
+          <p className="text-[#666]">No destinations available at the moment.</p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="w-full bg-[#F5F5F5] px-4 md:px-16 py-[100px]">
@@ -85,12 +128,12 @@ const DestinationsSection: React.FC = () => {
               Discover top domestic and international destinations with the best tour packages, flights, and hotel options.
             </p>
           </div>
-          <button className="hidden lg:flex mt-6 md:mt-0 items-center gap-3 bg-white hover:bg-gray-50 text-[#13110C] font-medium py-3 px-5 rounded-[6px] transition-colors shadow-sm pr-[12px]">
-            Explore Top Destinations
+          <Link to="/destinations" className="hidden lg:flex mt-6 md:mt-0 items-center gap-3 bg-white hover:bg-gray-50 text-[#13110C] font-medium py-3 px-5 rounded-[6px] transition-colors shadow-sm pr-[12px]">
+            Explore More Destinations
             <span className="w-12 h-12 bg-[#006BDD] rounded-[6px] flex items-center justify-center">
               <ArrowUpRight className="w-5 h-5 text-white" />
             </span>
-          </button>
+          </Link>
         </motion.div>
 
         {/* Carousel */}
@@ -109,12 +152,11 @@ const DestinationsSection: React.FC = () => {
           >
             <CarouselContent className="-ml-4">
               {destinations.map((dest, index) => (
-                <CarouselItem key={index} className="pl-4 basis-full md:basis-1/2 lg:basis-1/3 xl:basis-1/4">
+                <CarouselItem key={dest.id} className="pl-4 basis-full md:basis-1/2 lg:basis-1/3 xl:basis-1/4">
                   <DestinationCard
-                    key={index}
                     image={dest.image}
-                    title={dest.title}
-                    price={dest.price}
+                    title={dest.name}
+                    price={dest.price.toString()}
                     slug={dest.slug}
                     index={index}
                   />
@@ -128,12 +170,12 @@ const DestinationsSection: React.FC = () => {
 
         {/* Mobile Button */}
         <div className="mt-8 flex lg:hidden w-full">
-          <button className="w-full flex items-center justify-between bg-white hover:bg-gray-50 text-[#13110C] font-medium py-3 px-5 rounded-[6px] transition-colors shadow-sm pr-[12px]">
-            Explore Top Destinations
+          <Link to="/destinations" className="w-full flex items-center justify-between bg-white hover:bg-gray-50 text-[#13110C] font-medium py-3 px-5 rounded-[6px] transition-colors shadow-sm pr-[12px]">
+            Explore More Destinations
             <span className="w-12 h-12 bg-[#006BDD] rounded-[6px] flex items-center justify-center">
               <ArrowUpRight className="w-5 h-5 text-white" />
             </span>
-          </button>
+          </Link>
         </div>
       </div>
     </section>
